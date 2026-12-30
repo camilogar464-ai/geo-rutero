@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEO RUTERO · Rionegro</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f3f6fa}*{box-sizing:border-box}body{margin:0;padding:18px}.wrap{max-width:980px;margin:auto}.top{background:#10243b;color:#fff;padding:22px;border-radius:18px;margin-bottom:16px}.top h1{margin:0 0 6px;font-size:25px;letter-spacing:.4px}.top p{margin:0;color:#d5e1ed;font-size:14px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #0f172a08}.card h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#344256}input,textarea,select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font:inherit;font-size:15px;background:#fff;color:#172033}textarea{min-height:76px;resize:vertical}.fixed{background:#f1f5f9;color:#475569}.buttons{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}button{border:0;border-radius:10px;padding:11px 15px;font-weight:700;font-size:14px;cursor:pointer;background:#e2e8f0;color:#1e293b}button.primary{background:#087e69;color:white}button.dark{background:#17324d;color:white}button.warn{background:#fee2e2;color:#991b1b}.hint{font-size:12px;color:#64748b;margin-top:10px}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{background:#eef5f8;padding:9px 12px;border-radius:10px;font-size:13px}.stat b{font-size:17px;margin-right:4px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e8edf2;font-size:13px;vertical-align:top}th{color:#526174;background:#f8fafc;font-size:12px}td small{display:block;color:#64748b;margin-top:3px}.empty{text-align:center;color:#64748b;padding:22px}.actions{white-space:nowrap}.actions button{padding:7px 9px;font-size:12px}.search{margin:0 0 12px}.footer{font-size:12px;color:#64748b;text-align:center;padding:12px}@media(max-width:620px){body{padding:10px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.card{padding:14px}.top{padding:18px}.top h1{font-size:22px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><h1>GEO RUTERO</h1><p>Inventario territorial · Rionegro, Antioquia</p></header>
+<section class="card"><h2>Registrar establecimiento</h2>
+<form id="pdvForm"><div class="grid">
+<div class="field"><label for="code">Código</label><input id="code" class="fixed" readonly></div>
+<div class="field"><label for="name">Nombre del establecimiento</label><input id="name" required maxlength="120"></div>
+<div class="field"><label for="address">Dirección / referencia</label><input id="address" required maxlength="180"></div>
+<div class="field"><label for="neighborhood">Barrio / vereda / corregimiento</label><input id="neighborhood" required maxlength="120"></div>
+<div class="field"><label for="phone">Teléfono / WhatsApp (opcional)</label><input id="phone" type="tel" inputmode="tel" maxlength="40" placeholder="Contacto del establecimiento"></div>
+<div class="field"><label for="municipality">Municipio</label><input id="municipality" class="fixed" value="Rionegro" readonly></div>
+<div class="field"><label for="date">Fecha de registro</label><input id="date" type="date" required></div>
+<div class="field full"><label for="notes">Observaciones</label><textarea id="notes" maxlength="500"></textarea></div>
+</div><div class="buttons"><button class="primary" type="submit">Guardar registro</button><button type="reset" id="clearBtn">Limpiar formulario</button></div></form>
+<p class="hint">El registro se guarda en este navegador y dispositivo. No se comparte automáticamente con otros usuarios.</p></section>
+<section class="card"><h2>Establecimientos registrados</h2><div class="stats"><div class="stat"><b id="total">0</b> registros</div><div class="stat"><b>Rionegro</b> cobertura actual</div></div>
+<input class="search" id="search" placeholder="Buscar en los registros" aria-label="Buscar registros">
+<div class="tablewrap"><table><thead><tr><th>Código</th><th>Nombre del PDV</th><th>Dirección</th><th>Barrio / vereda</th><th>Teléfono / WhatsApp</th><th>Acción</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Aún no hay registros.</td></tr></tbody></table></div>
+<div class="buttons"><button class="dark" id="exportCsv" type="button">Descargar tabla para Excel (CSV)</button><button class="dark" id="backup" type="button">Exportar respaldo JSON</button><button type="button" id="restoreBtn">Importar respaldo JSON</button><input id="restoreFile" type="file" accept=".json,application/json" hidden></div>
+<p class="hint">El archivo CSV se abre en Excel y permite convertir los datos en una tabla con filtros. Conserva una copia JSON periódicamente. La importación reemplaza los registros actuales por los incluidos en el respaldo.</p>
+</section><div class="footer">GEO RUTERO · Registro manual de establecimientos de Rionegro</div>
+</main>
+<script>
+(()=>{
+const KEY='geoRuteroManual_v1';
+const $=id=>document.getElementById(id);
+let records=[];
+try{const raw=localStorage.getItem(KEY);records=raw?JSON.parse(raw):[];if(!Array.isArray(records))records=[];}catch(e){records=[];}
+const today=new Date();const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('date').value=localDate;
+function nextCode(){let max=0;records.forEach(r=>{const m=String(r.code||'').match(/^RIO-(\d+)$/);if(m)max=Math.max(max,Number(m[1]));});return 'RIO-'+String(max+1).padStart(3,'0');}
+function setCode(){$('code').value=nextCode();}function save(){localStorage.setItem(KEY,JSON.stringify(records));render();setCode();}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){const q=$('search').value.trim().toLowerCase();const list=records.filter(r=>[r.code,r.name,r.address,r.neighborhood,r.phone,r.notes].some(v=>String(v||'').toLowerCase().includes(q)));$('total').textContent=records.length;$('rows').innerHTML=list.length?list.map(r=>`<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.name)}${r.notes?`<small>${esc(r.notes)}</small>`:''}</td><td>${esc(r.address)}<small>Rionegro</small></td><td>${esc(r.neighborhood)}</td><td>${esc(r.phone||'')}</td><td class="actions"><button type="button" data-delete="${esc(r.id)}" class="warn">Eliminar</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No hay registros para mostrar.</td></tr>';}
+$('pdvForm').addEventListener('submit',e=>{e.preventDefault();const record={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),code:nextCode(),name:$('name').value.trim(),address:$('address').value.trim(),neighborhood:$('neighborhood').value.trim(),phone:$('phone').value.trim(),municipality:'Rionegro',date:$('date').value,notes:$('notes').value.trim()};if(!record.name||!record.address||!record.neighborhood||!record.date)return;records.push(record);save();$('pdvForm').reset();$('date').value=localDate;setCode();$('name').focus();});
+$('clearBtn').addEventListener('click',()=>setTimeout(()=>{$('date').value=localDate;setCode();},0));
+$('search').addEventListener('input',render);
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;if(confirm('¿Eliminar este registro?')){records=records.filter(r=>String(r.id)!==b.dataset.delete);save();}});
+function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('backup').addEventListener('click',()=>{const data={app:'GEO RUTERO',version:1,municipality:'Rionegro',exportedAt:new Date().toISOString(),records};download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'geo_rutero_rionegro_respaldo.json');});
+$('exportCsv').addEventListener('click',()=>{const cols=['Código','Nombre del establecimiento','Dirección / referencia','Barrio / vereda / corregimiento','Teléfono / WhatsApp','Municipio','Fecha','Observaciones'];const vals=records.map(r=>[r.code,r.name,r.address,r.neighborhood,r.phone||'','Rionegro',r.date,r.notes]);const csv='\uFEFF'+[cols,...vals].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'geo_rutero_rionegro.csv');});
+$('restoreBtn').addEventListener('click',()=>$('restoreFile').click());
+$('restoreFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());const incoming=Array.isArray(data)?data:data.records;if(!Array.isArray(incoming))throw new Error('Formato no válido');if(!confirm('La importación reemplazará los registros actuales. ¿Deseas continuar?'))return;records=incoming.map((r,i)=>({id:r.id||'restored-'+Date.now()+'-'+i,code:r.code||'RIO-'+String(i+1).padStart(3,'0'),name:r.name||'',address:r.address||'',neighborhood:r.neighborhood||r.barrio||'',phone:r.phone||'',municipality:'Rionegro',date:r.date||localDate,notes:r.notes||''}));save();alert('Respaldo importado.');}catch(err){alert('No fue posible importar el archivo. Verifica que sea un respaldo JSON de GEO RUTERO.');}finally{e.target.value='';}});
+setCode();render();
+})();
+</script></body></html>
